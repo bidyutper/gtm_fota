@@ -6,6 +6,9 @@ TH_STATIONARY_MIN=.85
 TH_STATIONARY_MAX=1.15
 TH_ACTIVE=1.2
 STABLE_COUNT=5
+MOTION_BASELINE_G=1.0
+MOTION_DEV_G=.20
+MOTION_STABLE_COUNT=3
 class LIS2DH12Wrapper:
 	DEFAULT_ADDRESS=24;_WHO_AM_I_REG=15;_WHO_AM_I_VAL=51;_PROBE_RETRIES=5;_PROBE_DELAY=10
 	def __init__(self,i2c,int_pin=None,address=None):
@@ -28,13 +31,12 @@ class ActivityTracker:
 	def __init__(self,sensor):self.sensor=sensor;self.current_state=self.STATE_IDLE;self.state_counter=0;self.last_g=.0;self.last_temp=.0
 	def update(self):
 		self.last_g=self.sensor.g_force()
-		if self.last_g>=TH_ACTIVE:new_state=self.STATE_MOVING
-		elif TH_STATIONARY_MIN<=self.last_g<=TH_STATIONARY_MAX:new_state=self.STATE_IDLE
-		else:new_state=self.current_state
+		if abs(self.last_g-MOTION_BASELINE_G)>=MOTION_DEV_G:new_state=self.STATE_MOVING
+		else:new_state=self.STATE_IDLE
 		if new_state==self.current_state:self.state_counter=0
 		else:
 			self.state_counter+=1
-			if self.state_counter>=STABLE_COUNT:self.current_state=new_state;self.state_counter=0
+			if self.state_counter>=MOTION_STABLE_COUNT:self.current_state=new_state;self.state_counter=0
 		return self.current_state
 	def is_idle(self):return self.current_state==self.STATE_IDLE
 	def is_moving(self):return self.current_state==self.STATE_MOVING
