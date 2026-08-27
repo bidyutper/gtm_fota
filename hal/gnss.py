@@ -40,6 +40,33 @@ def convert_to_decimal(coord,direction):
 			if direction in('S','W'):decimal=-decimal
 			return decimal
 	except Exception:pass
+def _validate_gps_datetime(dt,gga_time,rmc_time):
+	# Sanity checks before a fix's timestamp is trusted for storage:
+	#  #2 structural: dt is DDMMYYHHMMSS with real calendar/clock ranges.
+	#  #4 consistency: GGA time (position sentence) vs RMC time (date/time sentence)
+	#     must agree within a few seconds. A multi-hour divergence = corrupt time
+	#     (the phantom-point failure mode), so the fix is rejected.
+	try:
+		if not dt or len(dt)!=12 or not dt.isdigit():logger.warn('TIME REJECT: bad datetime structure dt="{}"'.format(dt));return _K
+		day=int(dt[0:2]);month=int(dt[2:4]);year=2000+int(dt[4:6]);hour=int(dt[6:8]);minute=int(dt[8:10]);second=int(dt[10:12])
+		if not(1<=month<=12 and 1<=day<=31 and hour<=23 and minute<=59 and second<=59):logger.warn('TIME REJECT: out-of-range dt="{}"'.format(dt));return _K
+		try:import usr.config.settings as _cfg;min_year=getattr(_cfg,'GNSS_MIN_VALID_YEAR',2024);max_year=getattr(_cfg,'GNSS_MAX_VALID_YEAR',2035);_tol=getattr(_cfg,'GGA_RMC_TIME_TOLERANCE_SECS',15)
+		except Exception:min_year,max_year,_tol=2024,2035,15
+		if not min_year<=year<=max_year:logger.warn('TIME REJECT: year {} out of [{}-{}]'.format(year,min_year,max_year));return _K
+		# #4 GGA vs RMC time compare (both hhmmss). Allow small skew (sentences arrive
+		# sequentially), reject large divergence. Handle midnight wrap.
+		_gr_diff=-1
+		try:
+			gt=gga_time[:6] if gga_time else '';rt=rmc_time[:6] if rmc_time else ''
+			if gt and rt and len(gt)==6 and len(rt)==6 and gt.isdigit()and rt.isdigit():
+				gsec=int(gt[0:2])*3600+int(gt[2:4])*60+int(gt[4:6]);rsec=int(rt[0:2])*3600+int(rt[2:4])*60+int(rt[4:6]);diff=abs(gsec-rsec)
+				if diff>43200:diff=86400-diff
+				_gr_diff=diff
+				if diff>_tol:logger.warn('TIME REJECT: GGA/RMC time mismatch gga={} rmc={} diff={}s (tol={})'.format(gt,rt,diff,_tol));return _K
+		except Exception:pass
+		logger.debug('TIME OK: dt={} gga={} rmc={} diff={}s (structural+consistency passed)'.format(dt,gga_time[:6]if gga_time else'-',rmc_time[:6]if rmc_time else'-',_gr_diff))
+		return True
+	except Exception as e:logger.warn('TIME REJECT: validation error {}'.format(e));return _K
 def get_real_gps_data(config,storage,current_gps_data,timeout=_A,force_refresh=_K):
 	D='satellites';C='longitude';B='latitude';A='GPS_ACQUISITION'
 	if timeout is _A:timeout=config.GPS_FIX_TIMEOUT
@@ -66,8 +93,12 @@ def get_real_gps_data(config,storage,current_gps_data,timeout=_A,force_refresh=_
 							if lat_dec is not _A and lon_dec is not _A and sats>=min_sats and hdop<=max_hdop:candidate={_B:gga[_B],B:lat_dec,C:lon_dec,'lat_raw':gga[_G],'lon_raw':gga[_H],_C:gga[_C],_D:gga[_D],D:int(gga[_E]),'altitude':float(gga['alt']),'fix_quality':int(gga[_I]),'speed':0,'course':0,'is_real_time':0};logger.debug('GGA ACCEPT: sats={} hdop={:.1f} fix={} pos={:.6f},{:.6f}'.format(sats,hdop,gga[_I],lat_dec,lon_dec))
 							elif lat_dec is not _A and lon_dec is not _A:logger.debug('GGA REJECT: sats={} hdop={:.1f} (need sats>={} hdop<={:.1f})'.format(sats,hdop,min_sats,max_hdop))
 				if candidate is not _A and gps_date is not _A and gps_time is not _A:
-					candidate[_F]=gps_date+gps_time;candidate['speed']=round(gps_speed,1);logger.info('GPS Fix! {:.6f}, {:.6f} ({} sats) spd={:.1f}km/h dt={}'.format(candidate[B],candidate[C],candidate[D],candidate['speed'],candidate[_F]))
-					return candidate
+					_dt=gps_date+gps_time
+					if not _validate_gps_datetime(_dt,candidate.get(_B,''),gps_time):
+						logger.warn('GPS fix DROPPED — timestamp failed sanity check, discarding fix and re-acquiring');candidate=_A;gps_date=_A;gps_time=_A
+					else:
+						candidate[_F]=_dt;candidate['speed']=round(gps_speed,1);logger.info('GPS Fix! {:.6f}, {:.6f} ({} sats) spd={:.1f}km/h dt={}'.format(candidate[B],candidate[C],candidate[D],candidate['speed'],candidate[_F]))
+						return candidate
 				if candidate is not _A:logger.debug('GPS position found, waiting for RMC datetime...')
 			utime.sleep(GPS_ACQ_POLL_INTERVAL)
 		logger.warn('GPS fix timeout after {}s'.format(timeout));return
