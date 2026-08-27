@@ -201,6 +201,14 @@ class GPSStorage:
 	def store_gps_point(self, gps_data):
 		try:
 			ts = gps_data.get('gps_datetime', '')
+			# Point 1 fix: a point with no real GPS timestamp must NOT enter historical
+			# storage. Previously _format_gps_to_csv would substitute the current clock,
+			# which baked a wrong RTC value into the buffer (phantom out-of-sequence point).
+			# Drop it instead — one missing point in the trail is invisible; a clock-stamped
+			# ghost point is a visible glitch.
+			if len(ts) != 12 or not ts.isdigit():
+				self.logger.warn('Dropped point with missing/invalid gps_datetime (ts="%s") — no real GPS time, not storing' % ts)
+				return False
 			try:
 				import usr.config.settings as _cfg
 				tolerance = getattr(_cfg, 'FUTURE_TIMESTAMP_TOLERANCE_SECS', 300)
