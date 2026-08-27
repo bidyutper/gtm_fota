@@ -1,6 +1,6 @@
 {
   "version": "3.4.1-driftV1.2",
-  "base_url": "https://YOUR_SERVER/firmware/driftV1.1",
+  "base_url": "https://raw.githubusercontent.com/bidyutper/gtm_fota/main",
   "files": [
     { "src": "hal/gnss.py",          "dest": "/usr/hal/gnss.py" },
     { "src": "hal/accelerometer.py", "dest": "/usr/hal/accelerometer.py" },
