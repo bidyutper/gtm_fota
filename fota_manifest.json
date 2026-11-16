@@ -1,11 +1,10 @@
 {
-  "version": "3.4.1-driftV1.2",
+  "version": "3.4.1-driftV1.3-togglable",
   "base_url": "https://raw.githubusercontent.com/bidyutper/gtm_fota/main",
   "files": [
-    { "src": "hal/gnss.py",          "dest": "/usr/hal/gnss.py" },
-    { "src": "hal/accelerometer.py", "dest": "/usr/hal/accelerometer.py" },
-    { "src": "tracker/loop.py",      "dest": "/usr/tracker/loop.py" },
-    { "src": "config/settings.py",   "dest": "/usr/config/settings.py" },
-    { "src": "storage/gps_storage.py",   "dest": "/usr/storage/gps_storage.py" }
+    { "src": "config/settings.py",      "dest": "/usr/config/settings.py" },
+    { "src": "tracker/loop.py",         "dest": "/usr/tracker/loop.py" },
+    { "src": "hal/gnss.py",             "dest": "/usr/hal/gnss.py" },
+    { "src": "cellular/sms_handler.py", "dest": "/usr/cellular/sms_handler.py" }
   ]
 }
