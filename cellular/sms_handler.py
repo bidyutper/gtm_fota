@@ -83,7 +83,7 @@ def cmd_getconfig():
 	except Exception as C:return _C.format(str(C))
 def cmd_getinfo():
 	try:
-		C=modem.getDevImei();A=['=== DEVICE INFO ==='];A.append('Tracker: GT06 v3.4.0 (FOTA)');A.append('IMEI: {}'.format(C));B=getattr(config,_L,'').strip()
+		C=modem.getDevImei();A=['=== DEVICE INFO ==='];A.append('Tracker: GT06 v{} (FOTA)'.format(getattr(config,'FIRMWARE_VERSION','unknown')));A.append('IMEI: {}'.format(C));B=getattr(config,_L,'').strip()
 		if B:
 			A.append(_M.format(B,config.GT06_SERVER_PORT))
 			if config.GT06_SERVER_IP:A.append('Fallback IP: {}'.format(config.GT06_SERVER_IP))
