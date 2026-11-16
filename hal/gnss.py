@@ -94,7 +94,7 @@ def get_real_gps_data(config,storage,current_gps_data,timeout=_A,force_refresh=_
 							elif lat_dec is not _A and lon_dec is not _A:logger.debug('GGA REJECT: sats={} hdop={:.1f} (need sats>={} hdop<={:.1f})'.format(sats,hdop,min_sats,max_hdop))
 				if candidate is not _A and gps_date is not _A and gps_time is not _A:
 					_dt=gps_date+gps_time
-					if not _validate_gps_datetime(_dt,candidate.get(_B,''),gps_time):
+					if getattr(config,'TIMESTAMP_VALIDATION_ENABLE',_K)and not _validate_gps_datetime(_dt,candidate.get(_B,''),gps_time):
 						logger.warn('GPS fix DROPPED — timestamp failed sanity check, discarding fix and re-acquiring');candidate=_A;gps_date=_A;gps_time=_A
 					else:
 						candidate[_F]=_dt;candidate['speed']=round(gps_speed,1);logger.info('GPS Fix! {:.6f}, {:.6f} ({} sats) spd={:.1f}km/h dt={}'.format(candidate[B],candidate[C],candidate[D],candidate['speed'],candidate[_F]))
