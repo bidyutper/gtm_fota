@@ -67,7 +67,7 @@ def startup_registration():
 def gt06_interval_tracking(interval=_C):
 	D='HISTORICAL_UPLOAD';C='ALARM_DRAIN';B='FALLBACK_TX';A='LIVE_TX'
 	if interval is _C:interval=config.GPS_REPORT_INTERVAL
-	gps_storage=state.gps_storage;activity_tracker=state.activity_tracker;last_report_time=0;last_history_upload=0;_cycle_fallback_stored=_A;_LOW_BAT_LEVEL=getattr(config,'LOW_BATTERY_SUSPEND_LEVEL',0);_LOW_BAT_CONFIRMS=getattr(config,'LOW_BATTERY_CONFIRM_SAMPLES',3);_low_bat_count=0;_battery_suspended=_A;logger.info('GT06 Enhanced Tracker Running (v3.4.0 SOS Persist)');logger.info('Interval: {}s | Max Buffer: {} pts'.format(interval,config.MAX_BUFFER_POINTS));logger.battery('BATTERY OPTIMIZATION ACTIVE – connect-on-demand')
+	gps_storage=state.gps_storage;activity_tracker=state.activity_tracker;last_report_time=0;last_history_upload=0;_cycle_fallback_stored=_A;_LOW_BAT_LEVEL=getattr(config,'LOW_BATTERY_SUSPEND_LEVEL',0);_LOW_BAT_CONFIRMS=getattr(config,'LOW_BATTERY_CONFIRM_SAMPLES',3);_low_bat_count=0;_battery_suspended=_A;logger.info('GT06 Enhanced Tracker Running (v{} SOS Persist)'.format(getattr(config,'FIRMWARE_VERSION','unknown')));logger.info('Interval: {}s | Max Buffer: {} pts'.format(interval,config.MAX_BUFFER_POINTS));logger.battery('BATTERY OPTIMIZATION ACTIVE – connect-on-demand')
 	if activity_tracker:logger.mpu('ACCELEROMETER ACTIVE ({})'.format(getattr(config,'ACCELEROMETER_TYPE','MPU6050')))
 	stats=gps_storage.get_buffer_stats();logger.info(_O.format(stats[_J],stats[_P],stats[_Q]));_freeze_count=0
 	while _B:
@@ -99,7 +99,7 @@ def gt06_interval_tracking(interval=_C):
 				if _battery_suspended:logger.battery('GPS TX skipped (battery suspended) – next check in {}s'.format(interval));last_report_time=now
 				else:
 					prev_gps=state.get_gps();had_real_fix=prev_gps and not prev_gps.get(_H,_A);cycle_boundary_ts=get_tracker_datetime(_C);logger.debug('Cycle boundary ts: {}'.format(cycle_boundary_ts));timeout=getattr(config,'GPS_REACQ_TIMEOUT',15)if had_real_fix else config.GPS_FIX_TIMEOUT;_pre_last=gps_storage.load_last_location();gps_data=get_real_gps_data(config,gps_storage,prev_gps,timeout=timeout,force_refresh=_B)
-					if gps_data and not gps_data.get(_H,_A)and activity_tracker:
+					if gps_data and not gps_data.get(_H,_A)and activity_tracker and getattr(config,'POST_FIX_FILTER_ENABLE',_A):
 						activity_tracker.update();is_idle=activity_tracker.is_idle();speed=gps_data.get(_I,0)or 0;min_speed=getattr(config,'MIN_SPEED_THRESHOLD_KMH',3);_va_rejected=_A
 						if _pre_last:
 							try:
@@ -120,7 +120,7 @@ def gt06_interval_tracking(interval=_C):
 								_pl_lat=float(_pre_last[_E]);_pl_lon=float(_pre_last[_G]);dlat=abs(gps_data[_E]-_pl_lat);dlon=abs(gps_data[_G]-_pl_lon);m_per_deg_lat=11132e1;cos_lat=math.cos(math.radians(_pl_lat))
 								if cos_lat<.01:cos_lat=.01
 								m_per_deg_lon=11132e1*cos_lat;dist_m=((dlat*m_per_deg_lat)**2+(dlon*m_per_deg_lon)**2)**.5;max_drift=getattr(config,'MAX_STATIC_DRIFT_M',50);_max_freeze=getattr(config,'MAX_CONSECUTIVE_FREEZE',2)
-								logger.debug('DRIFT CHECK: dist={:.1f}m max={}m idle={} speed={}'.format(dist_m,max_drift,is_idle,speed))
+								logger.debug('DRIFT CHECK: dist={:.1f}m max={}m idle={} speed={} freeze={}/{}'.format(dist_m,max_drift,is_idle,speed,_freeze_count,_max_freeze))
 								if dist_m>max_drift and _freeze_count<_max_freeze:_freeze_count+=1;logger.mpu('Static drift suppressed ({}/{}): {:.0f}m jump while idle - freezing to last accepted'.format(_freeze_count,_max_freeze,dist_m));gps_data[_E]=_pl_lat;gps_data[_G]=_pl_lon;gps_data[_I]=0;gps_data[_K]=0
 								elif dist_m>max_drift:logger.mpu('Drift {:.0f}m persisted {} cycles - real movement, releasing to actual position'.format(dist_m,_freeze_count));_freeze_count=0
 								else:_freeze_count=0
@@ -199,7 +199,7 @@ def _store_gps_with_status(gps_data,gps_storage):
 	return gps_storage.store_gps_point(gps_data)
 def _log_buffer(gps_storage):stats=gps_storage.get_buffer_stats();logger.info(_O.format(stats[_J],stats[_P],stats[_Q]))
 def start_tracker():
-	E='max_events';D='pending_events';C='alarm_stats';B='buffer_stats';A='files_exist';logger.info(_D*60);logger.info('GT06 TRACKER v3.4.0 FOTA READY');logger.info(_D*60);init_power_management();configure_cellular_psm();from usr.hal import led_manager;led_manager.init_leds()
+	E='max_events';D='pending_events';C='alarm_stats';B='buffer_stats';A='files_exist';logger.info(_D*60);logger.info('GT06 TRACKER v{} FOTA READY'.format(getattr(config,'FIRMWARE_VERSION','unknown')));logger.info(_D*60);init_power_management();configure_cellular_psm();from usr.hal import led_manager;led_manager.init_leds()
 	if hasattr(config,'get_config_summary'):print(config.get_config_summary())
 	is_valid,errors=config.validate_config()
 	if not is_valid:
