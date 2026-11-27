@@ -74,7 +74,13 @@ def _charging_on():
 	utime.sleep_ms(CHARGE_DURATION_MS)
 	with _state_lock:
 		if _green_priority==_PRIO_CHARGE:_green_priority=_PRIO_IDLE;_green_led.off();logger.info('Green LED: charging indicator OFF')
-def get_charge_state():return _charge_state
+def get_charge_state():
+	global _charge_state
+	try:
+		if _usb is not None:
+			live=_usb.getStatus();_charge_state=1 if live==1 else 0
+	except Exception as e:logger.warn('USB getStatus poll failed, using cached charge state: {}'.format(e))
+	return _charge_state
 def _usb_callback(conn_status):
 	global _charge_state,_green_priority
 	_charge_state=1 if conn_status==1 else 0
