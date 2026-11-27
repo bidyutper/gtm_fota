@@ -1,10 +1,11 @@
 {
-  "version": "3.4.1-driftV1.3-togglable",
+  "version": "3.4.1-driftV1.3-Charge-Status_Fix",
   "base_url": "https://raw.githubusercontent.com/bidyutper/gtm_fota/main",
   "files": [
     { "src": "config/settings.py",      "dest": "/usr/config/settings.py" },
     { "src": "tracker/loop.py",         "dest": "/usr/tracker/loop.py" },
     { "src": "hal/gnss.py",             "dest": "/usr/hal/gnss.py" },
-    { "src": "cellular/sms_handler.py", "dest": "/usr/cellular/sms_handler.py" }
+    { "src": "cellular/sms_handler.py", "dest": "/usr/cellular/sms_handler.py" },
+    { "src": "hal/led_manager.py",      "dest": "/usr/hal/led_manager.py" }
   ]
 }
